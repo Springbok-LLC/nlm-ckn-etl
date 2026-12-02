@@ -86,8 +86,12 @@ RUN --mount=type=cache,target=/root/.m2 \
     mvn dependency:go-offline -q
 
 COPY src/main/java ./src/main/java
+COPY src/main/resources ./src/main/resources
+# Fail the build if logback.xml is missing: without it Logback logs
+# everything at DEBUG in plain text (see docs/netty-log-flood.md).
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn package -DskipTests -q
+    mvn package -DskipTests -q \
+    && jar tf target/nlm-ckn-etl-1.0.jar | grep -qx logback.xml
 
 
 # ── Stage 1: base (shared Python stack) ─────────────────────────────────────

@@ -28,6 +28,9 @@
       <pattern>%d{HH:mm:ss.SSS} %-5level [%logger{0}] %msg %kvp%n</pattern>
     </encoder>
   </appender>
+  <!-- The ArangoDB driver's HTTP/2 client logs every frame at DEBUG. -->
+  <logger name="io.netty" level="WARN"/>
+  <logger name="com.arangodb" level="INFO"/>
   <root level="INFO">
     <appender-ref ref="${LOG_APPENDER}"/>
   </root>
