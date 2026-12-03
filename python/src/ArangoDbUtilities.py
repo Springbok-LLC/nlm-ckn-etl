@@ -8,6 +8,12 @@ from arango import ArangoClient
 
 _events = structlog.get_logger(__name__)
 
+# Seconds a single request may take before python-arango gives up (its
+# default is 60).  Creating the "indexed" ArangoSearch view indexes every
+# linked collection before the call returns: 55.7s in v1.8.0-rc.11, over 60s
+# (ReadTimeout) in v1.8.0-rc.12, and it grows with the graph.
+REQUEST_TIMEOUT = 600
+
 
 def is_loopback_host(host):
     """Return whether ``host`` is ``localhost`` (any case) or a loopback IP
@@ -63,7 +69,10 @@ def _client():
     """
     host = os.getenv("ARANGO_DB_HOST", "localhost")
     port = os.getenv("ARANGO_DB_PORT", "8529")
-    return ArangoClient(hosts=arango_url(arango_scheme(host), host, port))
+    return ArangoClient(
+        hosts=arango_url(arango_scheme(host), host, port),
+        request_timeout=REQUEST_TIMEOUT,
+    )
 
 
 def _sys_db():

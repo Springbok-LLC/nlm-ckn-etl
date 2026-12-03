@@ -115,6 +115,10 @@ class ArangoUrlTestCase(unittest.TestCase):
         with patch.dict(os.environ, env):
             self.assertEqual(adb._client().hosts, ["http://[::1]:54321"])
 
+    def test_client_outlasts_slow_view_creation(self):
+        """View creation took 55.7s in rc.11 and timed out at 60s in rc.12."""
+        self.assertGreater(adb._client().request_timeout, 60)
+
     def test_client_scheme_defaults_by_host(self):
         """Unset scheme: http for loopback, https otherwise; explicit wins."""
         cases = [
