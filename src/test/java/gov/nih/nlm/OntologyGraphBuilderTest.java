@@ -547,4 +547,23 @@ class OntologyGraphBuilderTest {
         OntologyGraphBuilder.addSearchField(doc, "CS");
         assertEquals(List.of("CS:abc123", "CS_abc123"), doc.getAttribute("_search"));
     }
+
+    @Test
+    void addOrPromoteAttribute_skipsASynonymThatDiffersOnlyInCase() {
+        BaseDocument doc = new BaseDocument();
+        OntologyGraphBuilder.addOrPromoteAttribute(doc, "hasExactSynonym", "CD8A");
+        OntologyGraphBuilder.addOrPromoteAttribute(doc, "hasExactSynonym", "CD8a");
+        assertEquals("CD8A", doc.getAttribute("hasExactSynonym"));
+        OntologyGraphBuilder.addOrPromoteAttribute(doc, "hasExactSynonym", "Lyt-2");
+        OntologyGraphBuilder.addOrPromoteAttribute(doc, "hasExactSynonym", "LYT-2");
+        assertEquals(List.of("CD8A", "Lyt-2"), doc.getAttribute("hasExactSynonym"));
+    }
+
+    @Test
+    void addOrPromoteAttribute_keepsCaseVariantsOfOtherAttributes() {
+        BaseDocument doc = new BaseDocument();
+        OntologyGraphBuilder.addOrPromoteAttribute(doc, "label", "CD8A");
+        OntologyGraphBuilder.addOrPromoteAttribute(doc, "label", "CD8a");
+        assertEquals(List.of("CD8A", "CD8a"), doc.getAttribute("label"));
+    }
 }

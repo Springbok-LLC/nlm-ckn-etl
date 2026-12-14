@@ -213,7 +213,10 @@ public class ResultsGraphBuilder {
                 throw new RuntimeException("No vertex for VTuple " + vtuple);
             updatedVertices.add(vtuple.id() + "-" + vtuple.number());
             BaseDocument doc = vertexDocuments.get(vtuple.id()).get(vtuple.number());
-            if (doc.getAttribute(attribute) == null) {
+            if (OntologyGraphBuilder.SYNONYM_ATTRIBUTES.contains(attribute)) {
+                // A results file holds one triple per synonym, so keep them all
+                OntologyGraphBuilder.addOrPromoteAttribute(doc, attribute, literal);
+            } else if (doc.getAttribute(attribute) == null) {
                 doc.addAttribute(attribute, literal);
             } else {
                 doc.updateAttribute(attribute, literal);

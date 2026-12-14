@@ -1,12 +1,17 @@
 package gov.nih.nlm;
 
+import com.arangodb.entity.BaseDocument;
 import org.apache.jena.graph.Node;
+import org.apache.jena.graph.NodeFactory;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -81,5 +86,24 @@ class ResultsGraphBuilderTest {
         } finally {
             java.nio.file.Files.deleteIfExists(tempFile);
         }
+    }
+
+    @Test
+    void updateVertices_keepsEverySynonymButOnlyTheLastLabel() {
+        String cell = "http://purl.obolibrary.org/obo/CL_0000001";
+        String rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+        ArrayList<ArrayList<Node>> tuples = new ArrayList<>();
+        for (String[] t : new String[][]{{"exact_synonym", "KL-6"}, {"exact_synonym", "Insulin, human"},
+                {"exact_synonym", "kl-6"}, {"label", "first"}, {"label", "last"}}) {
+            tuples.add(new ArrayList<>(List.of(NodeFactory.createURI(cell), NodeFactory.createURI(rdf + t[0]),
+                    NodeFactory.createLiteral(t[1]))));
+        }
+        BaseDocument doc = new BaseDocument("0000001");
+        Map<String, Map<String, BaseDocument>> vertices = new HashMap<>(Map.of("CL", new HashMap<>(Map.of("0000001", doc))));
+
+        ResultsGraphBuilder.updateVertices(tuples, Map.of(), vertices);
+
+        assertEquals(List.of("KL-6", "Insulin, human"), doc.getAttribute("exact_synonym"));
+        assertEquals("last", doc.getAttribute("label"));
     }
 }

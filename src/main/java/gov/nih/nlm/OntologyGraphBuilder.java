@@ -180,8 +180,14 @@ public class OntologyGraphBuilder {
     }
 
     /**
+     * Exact synonym attributes: {@code hasExactSynonym} from the ontologies and {@code exact_synonym} from the results
+     * files. Each holds a list of names, so a value that differs from a stored one only in case is the same name.
+     */
+    public static final Set<String> SYNONYM_ATTRIBUTES = Set.of("hasExactSynonym", "exact_synonym");
+
+    /**
      * Store the first value for an attribute as a String; promote to an ArrayList on collision, deduplicating so the
-     * same value is not stored twice.
+     * same value is not stored twice. Synonym attributes deduplicate ignoring case, keeping the first value stored.
      *
      * @param doc       Document on which to set the attribute
      * @param attribute Attribute name
@@ -189,10 +195,11 @@ public class OntologyGraphBuilder {
      */
     public static void addOrPromoteAttribute(BaseDocument doc, String attribute, String value) {
         Object existing = doc.getAttribute(attribute);
+        boolean ignoreCase = SYNONYM_ATTRIBUTES.contains(attribute);
         if (existing == null) {
             doc.addAttribute(attribute, value);
         } else if (existing instanceof String s) {
-            if (!s.equals(value)) {
+            if (!(ignoreCase ? s.equalsIgnoreCase(value) : s.equals(value))) {
                 ArrayList<String> values = new ArrayList<>();
                 values.add(s);
                 values.add(value);
@@ -200,7 +207,7 @@ public class OntologyGraphBuilder {
             }
         } else if (existing instanceof List<?> list) {
             @SuppressWarnings("unchecked") ArrayList<String> values = (ArrayList<String>) list;
-            if (!values.contains(value)) {
+            if (values.stream().noneMatch(v -> ignoreCase ? v.equalsIgnoreCase(value) : v.equals(value))) {
                 values.add(value);
             }
         }
