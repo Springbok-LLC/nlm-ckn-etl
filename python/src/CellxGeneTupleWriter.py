@@ -25,6 +25,7 @@ from TupleWriterUtilities import (
     association_to_tuples,
     cell_set_dataset_identifier,
     cell_set_dataset_name_tuples,
+    entity_to_annotation_triples,
     entity_to_term,
     get_tuples_dir,
     normalize_doi,
@@ -127,21 +128,34 @@ def create_tuples(
                 is_reference_dataset=str(dataset_version_id)
                 in reference_dataset_version_ids,
             )
-            pub = Publication(
-                publication_doi=normalize_doi(metadata.get("Link_to_publication")),
-                author_list=metadata.get("Author_list"),
-                year=str(metadata.get("Year")),
-                title=metadata.get("Title"),
-                journal=metadata.get("Journal"),
-            )
             ctx = {"dataset_version_id": dataset_version_id}
+            doi = normalize_doi(metadata.get("Link_to_publication"))
+            year = metadata.get("Year")
 
-            assoc = ASSOCIATION_CLASSES["CellSetDatasetSourcePublication"](
-                subject=csd,
-                predicate="nlm-ckn:source",
-                object=pub,
-            )
-            tuples.extend(association_to_tuples(assoc, ctx, source="CELLxGENE"))
+            pub = None
+            if doi:
+                pub = Publication(
+                    publication_doi=doi,
+                    author_list=metadata.get("Author_list"),
+                    # A missing year stays None; str() would store "None".
+                    year=str(year) if year else None,
+                    title=metadata.get("Title"),
+                    journal=metadata.get("Journal"),
+                )
+                assoc = ASSOCIATION_CLASSES["CellSetDatasetSourcePublication"](
+                    subject=csd,
+                    predicate="nlm-ckn:source",
+                    object=pub,
+                )
+                tuples.extend(association_to_tuples(assoc, ctx, source="CELLxGENE"))
+            else:
+                # Without a DOI there is no paper to attach: keep the dataset
+                # but write no Publication vertex or source edge, rather than
+                # a Publication keyed by the dataset version.
+                rejects.flag("no_publication", dataset_version_id)
+                csd_term = entity_to_term(csd, ctx)
+                if csd_term:
+                    tuples.extend(entity_to_annotation_triples(csd, csd_term))
 
             # Additional annotations not on the PUB and CSD entities
             citation = metadata.get("Citation")
@@ -150,7 +164,7 @@ def create_tuples(
                     entity_to_term(csd, ctx), citation, csd.dataset_name
                 )
             )
-            if citation:
+            if citation and pub is not None:
                 tuples.append(
                     (
                         URIRef(f"{PURLBASE}/{entity_to_term(pub, ctx)}"),

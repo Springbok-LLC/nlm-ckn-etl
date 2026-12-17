@@ -186,6 +186,23 @@ class CellxGeneTupleWriterTestCase(unittest.TestCase):
         }
         self.assertEqual(pub_terms, {"PUB_10.1234-test", "PUB_10.5678-other"})
 
+    def test_dataset_without_doi_has_no_publication(self):
+        data = {"dvid-001": self._make_dataset("dvid-001", None)}
+        tuples = create_tuples(data)
+        self.assertEqual(self._source_edges(tuples), set())
+        terms = {str(t[0]).rsplit("/", 1)[-1] for t in tuples}
+        self.assertFalse(any(t.startswith("PUB_") for t in terms))
+        # The dataset itself is still written.
+        self.assertEqual(
+            self._annotations(tuples, "CSD_", "dataset_name"), ["Dataset dvid-001"]
+        )
+
+    def test_missing_year_is_not_the_string_none(self):
+        data = self._make_data()
+        data["dvid-001"]["Year"] = None
+        tuples = create_tuples(data)
+        self.assertEqual(self._annotations(tuples, "PUB_", "year"), [])
+
     def test_publication_doi_annotation_is_a_bare_doi(self):
         tuples = create_tuples(self._make_data())
         dois = [

@@ -179,6 +179,7 @@ For `records_rejected` and `*_skipped` and `*_failed` lines. Lowercase
 | `not_found` | An expected input or artifact is absent |
 | `rate_limited` | The upstream returned HTTP 429 |
 | `not_in_summary` | A cached CELLxGENE dataset is named by no master dataset summary |
+| `no_publication` | A CELLxGENE dataset has no publication DOI, so it is kept without a Publication vertex or source edge |
 | `no_ensembl_id` | A gene name has no Ensembl id |
 | `invalid_ontology_id` | A term has the placeholder ontology id `GOREL` |
 | `no_id_or_number` | A term matched no ontology id and number |
